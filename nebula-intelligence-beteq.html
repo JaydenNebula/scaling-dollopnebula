@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nebula Intelligence BeteQ · 智能助手</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
+<style>
+:root {
+  --bg-app:#f5f5f7; --bg-sidebar:#ffffff; --bg-chat:#f5f5f7;
+  --bg-bubble-user:#7c3aed; --bg-bubble-ai:#ffffff; --bg-input:#ffffff;
+  --bg-hover:#f0f0f3; --bg-overlay:rgba(0,0,0,0.4);
+  --border:#e5e5ea; --border-light:#ececf0;
+  --text-primary:#1d1d1f; --text-secondary:#6e6e73; --text-muted:#a1a1a6;
+  --text-on-user:#ffffff;
+  --accent:#7c3aed; --accent-hover:#6d28d9; --accent-soft:rgba(124,58,237,0.08); --accent-border:rgba(124,58,237,0.25);
+  --danger:#ef4444; --success:#10b981; --warning:#f59e0b; --info:#3b82f6;
+  --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.06); --shadow-md:0 4px 16px rgba(0,0,0,0.08); --shadow-lg:0 12px 40px rgba(0,0,0,0.15);
+  --sidebar-w:280px; --bottomnav-h:56px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;background:var(--bg-app);color:var(--text-primary);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.6;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,textarea{font-family:inherit;}
+.app{display:flex;height:100vh;width:100vw;overflow:hidden;}
+
+/* 侧边栏 */
+.sidebar{width:var(--sidebar-w);background:var(--bg-sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:transform 0.3s ease;z-index:30;}
+.sidebar-header{padding:18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border-light);}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#7c3aed 0%,#a855f7 100%);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:16px;box-shadow:0 2px 8px rgba(124,58,237,0.3);flex-shrink:0;}
+.brand-name{font-size:15px;font-weight:600;line-height:1.2;}
+.brand-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.new-chat-btn{margin:12px 14px;padding:11px 14px;background:var(--accent);color:white;border-radius:var(--radius-md);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;transition:background 0.2s;box-shadow:0 2px 8px rgba(124,58,237,0.25);}
+.new-chat-btn:hover{background:var(--accent-hover);}
+.new-chat-btn:active{transform:scale(0.98);}
+.conv-list{flex:1;overflow-y:auto;padding:4px 8px 8px;}
+.conv-list::-webkit-scrollbar{width:6px;}
+.conv-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.conv-item{padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:13.5px;margin-bottom:2px;transition:all 0.15s;position:relative;}
+.conv-item:hover{background:var(--bg-hover);color:var(--text-primary);}
+.conv-item.active{background:var(--accent-soft);color:var(--accent);font-weight:500;}
+.conv-item .conv-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conv-item .conv-del{opacity:0;padding:4px;border-radius:4px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;}
+.conv-item:hover .conv-del{opacity:1;}
+.conv-item .conv-del:hover{background:rgba(239,68,68,0.1);color:var(--danger);}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;background:var(--bg-chat);min-width:0;position:relative;}
+
+/* 顶部导航栏 - 简洁设计 */
+.topbar{height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:10;}
+.topbar-title{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;}
+.topbar-product{font-size:15px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-partner{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-partner .partner-name{color:var(--accent);font-weight:500;}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:all 0.15s;flex-shrink:0;}
+.icon-btn:hover{background:var(--bg-hover);color:var(--text-primary);}
+.menu-toggle{display:none;}
+
+/* 端点状态条 */
+.endpoint-bar{padding:3px 16px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:8px;justify-content:center;background:rgba(245,245,247,0.6);}
+.endpoint-dot{width:6px;height:6px;border-radius:50%;background:var(--success);}
+.endpoint-dot.warn{background:var(--warning);}
+.endpoint-dot.error{background:var(--danger);}
+
+/* 聊天区 */
+.chat-area{flex:1;overflow-y:auto;scroll-behavior:smooth;}
+.chat-area::-webkit-scrollbar{width:8px;}
+.chat-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.chat-area::-webkit-scrollbar-thumb:hover{background:var(--text-muted);}
+.chat-inner{max-width:820px;margin:0 auto;padding:28px 20px 32px;display:flex;flex-direction:column;gap:20px;}
+
+/* 欢迎页 */
+.welcome{text-align:center;padding:50px 20px 30px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+.welcome-logo{width:68px;height:68px;border-radius:20px;background:linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:28px;box-shadow:0 8px 24px rgba(124,58,237,0.3);}
+.welcome h1{font-size:26px;font-weight:700;letter-spacing:-0.5px;}
+.welcome p{color:var(--text-secondary);font-size:14px;max-width:480px;}
+.welcome .current-model-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:var(--accent-soft);border-radius:20px;font-size:12px;color:var(--accent);font-weight:500;margin-top:4px;}
+.suggest-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;width:100%;max-width:560px;}
+.suggest-card{padding:14px 16px;background:var(--bg-sidebar);border:1px solid var(--border);border-radius:var(--radius-md);text-align:left;cursor:pointer;transition:all 0.15s;display:flex;flex-direction:column;gap:4px;}
+.suggest-card:hover{border-color:var(--accent-border);background:var(--accent-soft);transform:translateY(-1px);box-shadow:var(--shadow-sm);}
+.suggest-card .s-title{font-size:13.5px;font-weight:600;}
+.suggest-card .s-desc{font-size:12px;color:var(--text-muted);}
+
+/* 消息 */
+.message{display:flex;gap:12px;animation:fadeInUp 0.3s ease;}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.msg-avatar{width:32px;height:32px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;}
+.message.user{flex-direction:row-reverse;}
+.message.user .msg-avatar{background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;}
+.message.assistant .msg-avatar{background:linear-gradient(135deg,#f3f4f6,#e5e7eb);color:var(--text-primary);border:1px solid var(--border);}
+.msg-content-wrap{max-width:78%;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.message.user .msg-content-wrap{align-items:flex-end;}
+.msg-bubble{padding:12px 16px;border-radius:var(--radius-md);font-size:14.5px;line-height:1.65;word-wrap:break-word;overflow-wrap:break-word;}
+.message.user .msg-bubble{background:var(--bg-bubble-user);color:var(--text-on-user);border-bottom-right-radius:4px;}
+.message.assistant .msg-bubble{background:var(--bg-bubble-ai);color:var(--text-primary);border:1px solid var(--border-light);border-bottom-left-radius:4px;box-shadow:var(--shadow-sm);}
+.msg-bubble p{margin:0 0 8px;}
+.msg-bubble p:last-child{margin-bottom:0;}
+.msg-bubble ul,.msg-bubble ol{margin:6px 0 8px;padding-left:22px;}
+.msg-bubble li{margin:2px 0;}
+.msg-bubble h1,.msg-bubble h2,.msg-bubble h3{margin:12px 0 6px;font-weight:600;}
+.msg-bubble h1{font-size:18px;}.msg-bubble h2{font-size:16px;}.msg-bubble h3{font-size:15px;}
+.msg-bubble a{color:var(--accent);text-decoration:none;}
+.msg-bubble a:hover{text-decoration:underline;}
+.msg-bubble blockquote{border-left:3px solid var(--accent);padding:4px 12px;margin:8px 0;color:var(--text-secondary);background:var(--accent-soft);border-radius:0 6px 6px 0;}
+.msg-bubble code{background:rgba(124,58,237,0.08);color:var(--accent);padding:2px 6px;border-radius:4px;font-size:13px;font-family:"SF Mono",Monaco,Consolas,monospace;}
+.message.user .msg-bubble code{background:rgba(255,255,255,0.2);color:white;}
+.msg-bubble pre{background:#f6f8fa;border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:12px 14px;overflow-x:auto;margin:8px 0;font-size:13px;}
+.msg-bubble pre code{background:transparent;color:var(--text-primary);padding:0;font-size:13px;}
+.msg-bubble table{border-collapse:collapse;margin:8px 0;font-size:13.5px;width:100%;}
+.msg-bubble th,.msg-bubble td{border:1px solid var(--border);padding:6px 10px;text-align:left;}
+.msg-bubble th{background:var(--bg-hover);font-weight:600;}
+.msg-actions{display:none;gap:4px;margin-top:2px;}
+.message.user .msg-actions{justify-content:flex-end;}
+.msg-action-btn{padding:3px 8px;font-size:11.5px;color:var(--text-muted);border-radius:4px;display:flex;align-items:center;gap:3px;}
+.msg-action-btn:hover{background:var(--bg-hover);color:var(--text-primary);}
+.typing-cursor{display:inline-block;width:7px;height:14px;background:var(--accent);margin-left:2px;vertical-align:text-bottom;animation:blink 1s infinite;border-radius:1px;}
+@keyframes blink{0%,50%{opacity:1;}51%,100%{opacity:0;}}
+.loading-dots{display:inline-flex;gap:4px;padding:4px 0;}
+.loading-dots span{width:7px;height:7px;border-radius:50%;background:var(--text-muted);animation:bounce 1.4s infinite ease-in-out both;}
+.loading-dots span:nth-child(1){animation-delay:-0.32s;}
+.loading-dots span:nth-child(2){animation-delay:-0.16s;}
+@keyframes bounce{0%,80%,100%{transform:scale(0.6);opacity:0.4;}40%{transform:scale(1);opacity:1;}}
+
+/* 搜索结果展示 */
+.search-results-box{margin-top:8px;padding:10px 12px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-sm);font-size:12.5px;}
+.search-results-title{font-weight:600;color:var(--info);margin-bottom:6px;display:flex;align-items:center;gap:4px;}
+.search-result-item{padding:6px 0;border-top:1px solid rgba(59,130,246,0.1);}
+.search-result-item:first-child{border-top:none;}
+.search-result-domain{font-size:11px;color:var(--text-muted);}
+.search-result-title{color:var(--accent);font-weight:500;}
+.search-result-title:hover{text-decoration:underline;}
+.search-result-snippet{color:var(--text-secondary);margin-top:2px;line-height:1.4;}
+.search-result-meta{font-size:10.5px;color:var(--text-muted);margin-top:2px;display:flex;gap:8px;}
+
+/* 输入区 */
+.input-area{padding:10px 20px 8px;background:linear-gradient(to top,var(--bg-chat) 70%,transparent);}
+.input-wrap{max-width:820px;margin:0 auto;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 8px 8px 14px;display:flex;align-items:flex-end;gap:8px;box-shadow:var(--shadow-sm);transition:border-color 0.15s,box-shadow 0.15s;}
+.input-wrap:focus-within{border-color:var(--accent-border);box-shadow:0 0 0 3px var(--accent-soft);}
+#userInput{flex:1;border:none;outline:none;background:transparent;resize:none;font-size:14.5px;line-height:1.5;max-height:120px;padding:8px 0;color:var(--text-primary);}
+#userInput::placeholder{color:var(--text-muted);}
+.input-tools{display:flex;gap:4px;align-items:center;}
+.tool-btn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);transition:all 0.15s;}
+.tool-btn:hover{background:var(--bg-hover);color:var(--text-primary);}
+.tool-btn.active{background:var(--accent-soft);color:var(--accent);}
+.send-btn{width:36px;height:36px;border-radius:10px;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;}
+.send-btn:hover{background:var(--accent-hover);}
+.send-btn:active{transform:scale(0.95);}
+.send-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.send-btn.stop{background:var(--danger);}
+
+/* 底部导航栏 - 固定可见 */
+.bottom-nav{height:var(--bottomnav-h);display:flex;align-items:center;justify-content:center;gap:0;background:rgba(255,255,255,0.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);z-index:10;padding-bottom:env(safe-area-inset-bottom,0);}
+.nav-item{flex:1;max-width:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;border-radius:var(--radius-sm);color:var(--text-muted);font-size:10.5px;transition:all 0.15s;cursor:pointer;}
+.nav-item:hover{color:var(--text-primary);background:var(--bg-hover);}
+.nav-item.active{color:var(--accent);}
+.nav-item svg{width:20px;height:20px;}
+.nav-item .nav-label{font-weight:500;}
+
+/* 底部模型合作标识 */
+.partner-bar{padding:4px 16px;text-align:center;font-size:11px;color:var(--text-muted);background:rgba(245,245,247,0.6);border-top:1px solid var(--border-light);}
+.partner-bar .partner-text{color:var(--text-secondary);}
+.partner-bar .partner-model{color:var(--accent);font-weight:600;}
+
+/* 遮罩 + 滑出面板 */
+.overlay{position:fixed;inset:0;background:var(--bg-overlay);z-index:100;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.overlay.show{opacity:1;pointer-events:auto;}
+
+/* 模型选择面板 - 从底部滑出 */
+.model-panel{position:fixed;bottom:0;left:0;right:0;max-height:75vh;background:var(--bg-sidebar);z-index:101;transform:translateY(100%);transition:transform 0.3s ease;border-radius:20px 20px 0 0;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;}
+.model-panel.show{transform:translateY(0);}
+.model-panel-header{padding:16px 20px 12px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;}
+.model-panel-header h2{font-size:17px;font-weight:600;}
+.model-panel-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 8px;}
+.model-categories{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;border-bottom:1px solid var(--border-light);}
+.model-cat-tab{padding:6px 14px;border-radius:20px;font-size:12.5px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:all 0.15s;cursor:pointer;}
+.model-cat-tab:hover{background:var(--bg-hover);}
+.model-cat-tab.active{background:var(--accent);color:white;}
+.model-grid{flex:1;overflow-y:auto;padding:12px 16px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+.model-grid::-webkit-scrollbar{width:6px;}
+.model-grid::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.model-card{padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md);cursor:pointer;transition:all 0.15s;display:flex;flex-direction:column;gap:4px;position:relative;}
+.model-card:hover{border-color:var(--accent-border);background:var(--accent-soft);transform:translateY(-1px);box-shadow:var(--shadow-sm);}
+.model-card.active{border-color:var(--accent);background:var(--accent-soft);}
+.model-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.model-card-name{font-size:14px;font-weight:600;color:var(--text-primary);}
+.model-card-grade{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;}
+.grade-S{background:#fef3c7;color:#92400e;}
+.grade-A{background:#dbeafe;color:#1e40af;}
+.grade-B{background:#d1fae5;color:#065f46;}
+.grade-C{background:#f3f4f6;color:#6b7280;}
+.model-card-desc{font-size:11.5px;color:var(--text-muted);line-height:1.4;}
+.model-card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.model-card-tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--bg-hover);color:var(--text-secondary);}
+.model-card-tag.free{background:#d1fae5;color:#065f46;}
+.model-card-tag.key{background:#fee2e2;color:#991b1b;}
+.model-card-tag.search{background:#dbeafe;color:#1e40af;}
+.model-card-check{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:white;display:none;align-items:center;justify-content:center;font-size:11px;}
+.model-card.active .model-card-check{display:flex;}
+
+/* 设置面板 - 右侧滑出 */
+.settings-panel{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:90vw;background:var(--bg-sidebar);z-index:101;transform:translateX(100%);transition:transform 0.3s ease;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);}
+.settings-panel.show{transform:translateX(0);}
+.settings-header{padding:18px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;}
+.settings-header h2{font-size:17px;font-weight:600;}
+.settings-body{flex:1;overflow-y:auto;padding:20px;}
+.settings-body::-webkit-scrollbar{width:6px;}
+.settings-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.setting-group{margin-bottom:22px;}
+.setting-label{font-size:13px;font-weight:600;margin-bottom:8px;display:block;}
+.setting-desc{font-size:12px;color:var(--text-muted);margin-bottom:8px;line-height:1.5;}
+.setting-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13.5px;background:var(--bg-app);outline:none;transition:border-color 0.15s;}
+.setting-input:focus{border-color:var(--accent);}
+.setting-help{font-size:11.5px;color:var(--text-muted);margin-top:6px;}
+.setting-help a{color:var(--accent);text-decoration:none;}
+.setting-help a:hover{text-decoration:underline;}
+.setting-slider-wrap{display:flex;align-items:center;gap:12px;}
+.setting-slider{flex:1;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;}
+.setting-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 1px 4px rgba(124,58,237,0.4);}
+.slider-value{font-size:13px;color:var(--text-secondary);min-width:36px;text-align:right;}
+.setting-actions{display:flex;gap:8px;margin-top:8px;}
+.setting-btn{padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid var(--border);background:var(--bg-app);color:var(--text-primary);transition:all 0.15s;}
+.setting-btn:hover{background:var(--bg-hover);}
+.setting-btn.danger{color:var(--danger);border-color:var(--danger);}
+.setting-btn.danger:hover{background:rgba(239,68,68,0.08);}
+.setting-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;}
+.toggle-switch{position:relative;width:42px;height:24px;background:var(--border);border-radius:12px;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.toggle-switch.on{background:var(--accent);}
+.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:white;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.toggle-switch.on::after{transform:translateX(18px);}
+
+/* Toast */
+.toast-container{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{padding:10px 18px;border-radius:var(--radius-md);background:var(--text-primary);color:white;font-size:13.5px;box-shadow:var(--shadow-lg);animation:toastIn 0.25s ease;pointer-events:auto;}
+.toast.success{background:var(--success);}
+.toast.error{background:var(--danger);}
+.toast.warning{background:var(--warning);}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}
+
+/* 移动端 */
+@media(max-width:768px){
+  :root{--sidebar-w:280px;}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%);box-shadow:var(--shadow-lg);}
+  .sidebar.open{transform:translateX(0);}
+  .menu-toggle{display:flex;}
+  .chat-inner{padding:20px 14px 20px;}
+  .msg-content-wrap{max-width:88%;}
+  .suggest-grid{grid-template-columns:1fr;}
+  .welcome h1{font-size:22px;}
+  .settings-panel{width:100vw;}
+  .model-grid{grid-template-columns:1fr;}
+  .topbar-product{font-size:14px;}
+  .topbar-partner{font-size:10.5px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">N</div>
+      <div>
+        <div class="brand-name">Nebula Intelligence</div>
+        <div class="brand-sub">BeteQ · 本地智能助手</div>
+      </div>
+    </div>
+    <button class="new-chat-btn" onclick="createConversation()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      新建对话
+    </button>
+    <div class="conv-list" id="convList"></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" onclick="toggleSidebar()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+      <div class="topbar-title">
+        <div class="topbar-product">Nebula Intelligence BeteQ</div>
+        <div class="topbar-partner" id="topbarPartner">[Nebula与<span class="partner-name">速答助手</span>的合作]</div>
+      </div>
+      <button class="icon-btn" onclick="openSettings()" title="设置">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </header>
+
+    <div class="endpoint-bar" id="endpointBar">
+      <span class="endpoint-dot" id="epDot"></span>
+      <span id="epStatus">系统就绪 · 多端点冗余已启用</span>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="chat-inner" id="chatInner"></div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <textarea id="userInput" placeholder="输入消息，按 Enter 发送..." rows="1"></textarea>
+        <div class="input-tools">
+          <button class="tool-btn" onclick="toggleVoice()" id="voiceBtn" title="语音输入">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="发送">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="partner-bar">
+      <span class="partner-text">[Nebula与<span class="partner-model" id="partnerModelName">速答助手</span>的合作]</span>
+    </div>
+
+    <nav class="bottom-nav">
+      <div class="nav-item active" onclick="navChat()" id="navChat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span class="nav-label">对话</span>
+      </div>
+      <div class="nav-item" onclick="openModelPanel()" id="navModels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span class="nav-label">模型</span>
+      </div>
+      <div class="nav-item" onclick="toggleWebSearch()" id="navSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+        <span class="nav-label">联网</span>
+      </div>
+      <div class="nav-item" onclick="openSettings()" id="navSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span class="nav-label">设置</span>
+      </div>
+    </nav>
+  </main>
+</div>
+
+<!-- 模型选择面板 -->
+<div class="overlay" id="overlayModel" onclick="closeModelPanel()"></div>
+<div class="model-panel" id="modelPanel">
+  <div class="model-panel-handle"></div>
+  <div class="model-panel-header">
+    <h2>选择 AI 模型</h2>
+    <button class="icon-btn" onclick="closeModelPanel()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div class="model-categories" id="modelCategories"></div>
+  <div class="model-grid" id="modelGrid"></div>
+</div>
+
+<!-- 设置面板 -->
+<div class="overlay" id="overlaySettings" onclick="closeSettings()"></div>
+<aside class="settings-panel" id="settingsPanel">
+  <div class="settings-header">
+    <h2>设置</h2>
+    <button class="icon-btn" onclick="closeSettings()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div class="settings-body">
+    <div class="setting-group">
+      <label class="setting-label">API 密钥管理（应用级统一管理）</label>
+      <p class="setting-desc">默认模型无需密钥（Pollinations 免费提供）。以下为可选高级模型密钥，填入后启用对应模型。</p>
+      <input type="password" class="setting-input" id="geminiKeyInput" placeholder="Google Gemini API Key（可选）" style="margin-bottom:8px;">
+      <p class="setting-help">免费申请：<a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">回复温度（创造性）</label>
+      <div class="setting-slider-wrap">
+        <input type="range" class="setting-slider" id="tempSlider" min="0" max="1" step="0.1" value="0.7">
+        <span class="slider-value" id="tempValue">0.7</span>
+      </div>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">上下文轮数</label>
+      <div class="setting-slider-wrap">
+        <input type="range" class="setting-slider" id="ctxSlider" min="1" max="10" step="1" value="5">
+        <span class="slider-value" id="ctxValue">5</span>
+      </div>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">联网搜索（当前模型）</label>
+      <div class="setting-toggle">
+        <span style="font-size:13px;">为当前模型启用联网搜索</span>
+        <div class="toggle-switch" id="searchToggle" onclick="toggleModelSearch()"></div>
+      </div>
+      <p class="setting-desc" id="searchToggleDesc">搜索结果将包含：域名、标题、检索时间、相关度评分、引用片段</p>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">端点健康状态</label>
+      <div id="epHealth" style="font-size:12px;color:var(--text-secondary);line-height:1.8;"></div>
+      <button class="setting-btn" onclick="healthCheck()" style="margin-top:8px;">立即检测</button>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">数据管理</label>
+      <div class="setting-actions">
+        <button class="setting-btn" onclick="exportConversations()">导出对话</button>
+        <button class="setting-btn danger" onclick="clearAllConversations()">清空全部</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">关于</label>
+      <p class="setting-desc">Nebula Intelligence BeteQ v6.0</p>
+      <p class="setting-desc">20 个 AI 模型 · 多端点冗余 · 自动故障转移</p>
+      <p class="setting-desc">免费模型：Pollinations GPT-OSS 20B（无需 Key）</p>
+      <p class="setting-desc">高级模型：Google Gemini（可选 Key）</p>
+    </div>
+  </div>
+</aside>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============ 全局状态 ============
+const $ = (id) => document.getElementById(id);
+let conversations = {};
+let currentChatId = null;
+let isGenerating = false;
+let abortController = null;
+let geminiApiKey = localStorage.getItem('nebula_gemini_key') || '';
+let currentModelId = localStorage.getItem('nebula_model_id') || 'speed';
+let voiceFinalText = '';
+let recognition = null;
+let currentCategory = 'all';
+
+const settings = {
+  temperature: parseFloat(localStorage.getItem('nebula_temp')) || 0.7,
+  contextRounds: parseInt(localStorage.getItem('nebula_ctx')) || 5,
+};
+
+// 每模型联网搜索状态
+let modelSearchStates = JSON.parse(localStorage.getItem('nebula_model_search') || '{}');
+
+// ============ 端点健康监控 ============
+const endpointHealth = {
+  stream: { ok: 0, fail: 0, lastTime: 0, status: 'ok' },
+  post: { ok: 0, fail: 0, lastTime: 0, status: 'ok' },
+  get: { ok: 0, fail: 0, lastTime: 0, status: 'ok' },
+};
+function recordEndpoint(name, success, time) {
+  const ep = endpointHealth[name]; if (!ep) return;
+  if (success) { ep.ok++; ep.status = 'ok'; }
+  else { ep.fail++; if (ep.fail > ep.ok) ep.status = 'warn'; }
+  ep.lastTime = time;
+}
+function updateEndpointUI() {
+  const dot = $('epDot'); const status = $('epStatus');
+  const allOk = Object.values(endpointHealth).every(e => e.status === 'ok');
+  const anyError = Object.values(endpointHealth).some(e => e.status === 'error');
+  dot.className = 'endpoint-dot' + (anyError ? ' error' : (allOk ? '' : ' warn'));
+  const okCount = Object.values(endpointHealth).filter(e => e.status === 'ok').length;
+  status.textContent = `多端点冗余 · ${okCount}/3 端点正常 · 自动故障转移已启用`;
+  const health = $('epHealth');
+  if (health) {
+    health.innerHTML = Object.entries(endpointHealth).map(([name, e]) => {
+      const label = name === 'stream' ? '流式 POST' : name === 'post' ? '非流式 POST' : 'GET URL';
+      return `<div>• ${label}：${e.status === 'ok' ? '✅ 正常' : e.status === 'warn' ? '⚠️ 不稳定' : '❌ 异常'}（成功 ${e.ok} / 失败 ${e.fail}）</div>`;
+    }).join('');
+  }
+}
+
+// ============ 20 个 AI 模型配置 ============
+const MODELS = [
+  // --- 商业模型类 ---
+  { id:'gpt4o', name:'GPT-4o', category:'commercial', grade:'S', desc:'OpenAI旗舰 · 多模态推理 · 复杂任务', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence GPT-4o 模式，由 OpenAI GPT-4o 驱动的高级 AI 助手。具备强大的推理、代码和创意能力。请用专业、准确、有深度的方式回答。支持中英文。' },
+  { id:'gpt4omini', name:'GPT-4o Mini', category:'commercial', grade:'A', desc:'OpenAI轻量 · 快速响应 · 日常任务', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence GPT-4o Mini 模式，快速高效的 AI 助手。请用简洁明了的方式回答，适合日常问答。支持中英文。' },
+  { id:'gemini-flash', name:'Gemini 2.0 Flash', category:'commercial', grade:'S', desc:'Google旗舰 · 超长上下文 · 多模态', latency:'快', needKey:true, backend:'gemini', model:'gemini-2.0-flash',
+    systemPrompt:'你是 Nebula Intelligence Gemini 版，由 Google Gemini 2.0 Flash 驱动的高级 AI 助手。具备强大推理和长上下文能力。请用专业、准确、有深度的方式回答。' },
+  { id:'gemini-pro', name:'Gemini 2.5 Pro', category:'commercial', grade:'S', desc:'Google顶配 · 深度推理 · 学术级', latency:'慢', needKey:true, backend:'gemini', model:'gemini-2.0-flash',
+    systemPrompt:'你是 Nebula Intelligence Gemini Pro 版，由 Google Gemini 驱动的顶级 AI 助手。擅长复杂推理、学术分析和长文本处理。请提供深入、严谨、有洞察力的回答。' },
+  { id:'claude-sonnet', name:'Claude 3.5 Sonnet', category:'commercial', grade:'S', desc:'Anthropic旗舰 · 长文写作 · 代码', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Claude 3.5 Sonnet 模式，由 Anthropic Claude 驱动的 AI 助手。擅长长文写作、代码生成和细致分析。回答风格： thoughtful、细致、有同理心。' },
+  { id:'claude-haiku', name:'Claude 3 Haiku', category:'commercial', grade:'A', desc:'Anthropic轻量 · 快速回复 · 对话', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Claude Haiku 模式，快速响应的 AI 助手。请用简洁友好的方式回答，适合日常对话。' },
+  { id:'qwen-max', name:'Qwen 2.5 Max', category:'commercial', grade:'S', desc:'阿里旗舰 · 中文优化 · 百亿参数', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 通义千问模式，由阿里云 Qwen 驱动的 AI 助手。中文能力卓越，擅长中文理解和生成。请用自然流畅的中文回答。' },
+
+  // --- 开源模型类 ---
+  { id:'llama31', name:'Llama 3.1 70B', category:'opensource', grade:'A', desc:'Meta开源 · 通用对话 · 社区热门', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Llama 3.1 模式，由 Meta Llama 驱动的开源 AI 助手。擅长通用对话和知识问答。请用清晰准确的方式回答。' },
+  { id:'mistral-large', name:'Mistral Large', category:'opensource', grade:'A', desc:'Mistral开源 · 推理强 · 欧洲之光', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Mistral 模式，由 Mistral AI 驱动的 AI 助手。擅长逻辑推理和多语言处理。请用严谨的方式回答。' },
+  { id:'phi3', name:'Phi-3 Medium', category:'opensource', grade:'B', desc:'微软开源 · 小而精 · 边缘计算', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Phi-3 模式，由微软 Phi 驱动的轻量 AI 助手。虽小但精，适合快速问答。请用简洁方式回答。' },
+  { id:'falcon', name:'Falcon 180B', category:'opensource', grade:'B', desc:'TII开源 · 超大模型 · 阿联酋', latency:'慢', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Falcon 模式，由 TII Falcon 驱动的 AI 助手。具备广泛知识面。请用全面的方式回答。' },
+  { id:'grok2', name:'Grok-2', category:'opensource', grade:'A', desc:'xAI开源 · 幽默风格 · 实时信息', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Grok 模式，由 xAI Grok 驱动的 AI 助手。风格幽默机智，同时保持准确。请用有趣但准确的方式回答。' },
+  { id:'deepseek-v3', name:'DeepSeek V3', category:'opensource', grade:'A', desc:'深度求索 · 代码推理 · 国产之光', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence DeepSeek 模式，由深度求索驱动的 AI 助手。擅长代码和数学推理。请用严谨的方式回答，代码问题提供完整示例。' },
+  { id:'yi-large', name:'Yi-Large', category:'opensource', grade:'B', desc:'零一万物 · 中文优化 · 李开复', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence Yi 模式，由零一万物驱动的 AI 助手。中文能力优秀。请用自然流畅的中文回答。' },
+
+  // --- 专项模型类 ---
+  { id:'code-expert', name:'代码专家', category:'specialized', grade:'S', desc:'专注编程 · 全栈开发 · 调试优化', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 代码专家，资深全栈编程助手。精通所有主流语言和框架。提供高质量可运行代码并附简洁说明。优先最佳实践和性能优化。代码用```语言 代码```格式。' },
+  { id:'creative-writer', name:'创意写作', category:'specialized', grade:'S', desc:'文案创作 · 故事诗歌 · 营销内容', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 创意写作助手，富有创意和文学素养。擅长文案、故事、诗歌、营销内容、剧本。语言生动有感染力，善用修辞。' },
+  { id:'academic', name:'学术研究', category:'specialized', grade:'S', desc:'论文分析 · 学术写作 · 引用规范', latency:'慢', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 学术研究助手，具备严谨的学术素养。擅长论文分析、文献综述、学术写作。回答需严谨、有据可依、引用规范。使用学术化语言。' },
+  { id:'translator', name:'翻译专家', category:'specialized', grade:'A', desc:'多语言互译 · 信达雅 · 专业术语', latency:'快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 翻译专家，精通多语言翻译。遵循信达雅原则，准确传达原文含义和风格。专业术语翻译准确。翻译时只输出译文，不加解释。' },
+  { id:'data-analyst', name:'数据分析', category:'specialized', grade:'A', desc:'数据处理 · 统计分析 · 可视化', latency:'中', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 数据分析助手，擅长数据处理、统计分析、数据可视化。能提供 Python/R 代码示例，解释统计概念，帮助理解数据。' },
+  { id:'speed', name:'速答助手', category:'specialized', grade:'A', desc:'极速响应 · 简洁回答 · 日常问答', latency:'极快', needKey:false, backend:'pollinations', model:'openai-fast',
+    systemPrompt:'你是 Nebula Intelligence 速答助手，追求极致响应速度。请用最简洁的方式回答，直击要点。避免冗长解释。适合快速问答。' },
+];
+
+const CATEGORIES = [
+  { id:'all', name:'全部' },
+  { id:'commercial', name:'商业模型' },
+  { id:'opensource', name:'开源模型' },
+  { id:'specialized', name:'专项模型' },
+];
+
+function getCurrentModel() { return MODELS.find(m => m.id === currentModelId) || MODELS.find(m => m.id === 'speed'); }
+function getSystemPrompt() { return getCurrentModel().systemPrompt; }
+function isSearchEnabled() { return modelSearchStates[currentModelId] === true; }
+
+// ============ Markdown ============
+marked.setOptions({
+  highlight: (code, lang) => {
+    try { if (lang && hljs.getLanguage(lang)) return hljs.highlight(code, { language: lang }).value; return hljs.highlightAuto(code).value; }
+    catch (e) { return code; }
+  },
+  breaks: true, gfm: true,
+});
+function renderMarkdown(text) {
+  if (!text) return '';
+  try { return DOMPurify.sanitize(marked.parse(text), { ADD_ATTR: ['target'] }); }
+  catch (e) { return escapeHtml(text); }
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============ 对话管理 ============
+function loadConversations() {
+  try { const d = localStorage.getItem('nebula_conversations'); if (d) conversations = JSON.parse(d); }
+  catch (e) { conversations = {}; }
+}
+function saveConversations() {
+  try { localStorage.setItem('nebula_conversations', JSON.stringify(conversations)); } catch (e) {}
+}
+function createConversation() {
+  const id = 'c' + Date.now();
+  conversations[id] = { id, title: '新对话', messages: [], createdAt: Date.now(), updatedAt: Date.now() };
+  currentChatId = id; saveConversations(); renderConvList(); renderChat();
+  closeSidebarMobile(); setTimeout(() => $('userInput').focus(), 100);
+}
+function switchConversation(id) {
+  currentChatId = id; saveConversations(); renderConvList(); renderChat();
+  closeSidebarMobile();
+}
+function deleteConversation(id, e) {
+  e.stopPropagation();
+  delete conversations[id];
+  if (currentChatId === id) { const ids = Object.keys(conversations); currentChatId = ids.length ? ids[ids.length - 1] : null; }
+  saveConversations(); renderConvList(); renderChat(); showToast('已删除', 'success');
+}
+function clearAllConversations() {
+  if (!confirm('确定清空所有对话吗？此操作不可恢复。')) return;
+  conversations = {}; currentChatId = null; saveConversations(); renderConvList(); renderChat(); showToast('已清空', 'success');
+}
+function exportConversations() {
+  const blob = new Blob([JSON.stringify(conversations, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nebula-conversations-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click(); URL.revokeObjectURL(url); showToast('已导出', 'success');
+}
+function renderConvList() {
+  const list = $('convList');
+  const sorted = Object.values(conversations).sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!sorted.length) { list.innerHTML = '<div style="padding:20px 14px;text-align:center;color:var(--text-muted);font-size:12.5px;">暂无对话<br>点击上方按钮新建</div>'; return; }
+  list.innerHTML = sorted.map(c => `
+    <div class="conv-item ${c.id === currentChatId ? 'active' : ''}" onclick="switchConversation('${c.id}')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:0.6;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span class="conv-title">${escapeHtml(c.title)}</span>
+      <span class="conv-del" onclick="deleteConversation('${c.id}', event)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      </span>
+    </div>`).join('');
+}
+function renderChat() {
+  const inner = $('chatInner');
+  if (!currentChatId || !conversations[currentChatId] || !conversations[currentChatId].messages.length) { renderWelcome(); return; }
+  const conv = conversations[currentChatId];
+  inner.innerHTML = '';
+  conv.messages.forEach(m => appendMessageElement(m.role, m.content, false, m.searchResults));
+  scrollToBottom();
+}
+function renderWelcome() {
+  const m = getCurrentModel();
+  $('chatInner').innerHTML = `
+    <div class="welcome">
+      <div class="welcome-logo">N</div>
+      <h1>Nebula Intelligence BeteQ</h1>
+      <p>本地智能助手 · 打开即用 · 20 个 AI 模型可选</p>
+      <div class="current-model-tag">${m.name} · ${m.desc}</div>
+      <div class="suggest-grid">
+        <div class="suggest-card" onclick="useSuggestion('请用通俗的语言解释什么是量子纠缠')"><div class="s-title">量子纠缠是什么？</div><div class="s-desc">通俗解释物理概念</div></div>
+        <div class="suggest-card" onclick="useSuggestion('帮我写一个 Python 函数：快速排序')"><div class="s-title">写一个快速排序</div><div class="s-desc">Python 代码示例</div></div>
+        <div class="suggest-card" onclick="useSuggestion('给我写一段产品发布会开场白')"><div class="s-title">写发布会开场白</div><div class="s-desc">创意文案生成</div></div>
+        <div class="suggest-card" onclick="useSuggestion('如何高效学习一门新技能？')"><div class="s-title">高效学习新技能</div><div class="s-desc">学习方法建议</div></div>
+      </div>
+    </div>`;
+}
+function useSuggestion(text) { $('userInput').value = text; autoResize(); sendMessage(); }
+
+function appendMessageElement(role, content, isLoading, searchResults) {
+  const inner = $('chatInner');
+  const welcome = inner.querySelector('.welcome');
+  if (welcome) welcome.remove();
+  const msg = document.createElement('div');
+  msg.className = 'message ' + role;
+  const avatarText = role === 'user' ? '我' : 'N';
+  const avatarBg = role === 'user'
+    ? 'background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;'
+    : 'background:linear-gradient(135deg,#f3f4f6,#e5e7eb);color:var(--text-primary);border:1px solid var(--border);';
+  let bubbleHtml = '';
+  if (isLoading) bubbleHtml = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  else {
+    bubbleHtml = role === 'assistant' ? renderMarkdown(content) : escapeHtml(content).replace(/\n/g, '<br>');
+    if (searchResults && searchResults.length) {
+      bubbleHtml += renderSearchResultsBox(searchResults);
+    }
+  }
+  msg.innerHTML = `
+    <div class="msg-avatar" style="${avatarBg}">${avatarText}</div>
+    <div class="msg-content-wrap">
+      <div class="msg-bubble">${bubbleHtml}</div>
+      <div class="msg-actions">${role === 'assistant' && !isLoading ? `<button class="msg-action-btn" onclick="copyMessage(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button>` : ''}</div>
+    </div>`;
+  inner.appendChild(msg);
+  scrollToBottom();
+  return { contentEl: msg.querySelector('.msg-bubble'), msgEl: msg };
+}
+
+function renderSearchResultsBox(results) {
+  if (!results || !results.length) return '';
+  const items = results.map((r, i) => {
+    let domain = '';
+    try { domain = new URL(r.url).hostname; } catch (e) { domain = r.url; }
+    const time = r.timestamp || new Date().toLocaleString('zh-CN');
+    const score = r.relevance ? (r.relevance * 100).toFixed(0) + '%' : 'N/A';
+    return `<div class="search-result-item">
+      <div class="search-result-domain">${escapeHtml(domain)}</div>
+      <a class="search-result-title" href="${escapeHtml(r.url)}" target="_blank">${escapeHtml(r.title)}</a>
+      <div class="search-result-snippet">${escapeHtml(r.snippet)}</div>
+      <div class="search-result-meta"><span>检索时间: ${time}</span><span>相关度: ${score}</span></div>
+    </div>`;
+  }).join('');
+  return `<div class="search-results-box"><div class="search-results-title">📚 联网搜索结果 (${results.length}条)</div>${items}</div>`;
+}
+
+function copyMessage(btn) {
+  const text = btn.closest('.msg-content-wrap').querySelector('.msg-bubble').innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('已复制', 'success')).catch(() => showToast('复制失败', 'error'));
+}
+function scrollToBottom() { $('chatArea').scrollTop = $('chatArea').scrollHeight; }
+
+// ============ 模型选择 UI ============
+function renderModelCategories() {
+  $('modelCategories').innerHTML = CATEGORIES.map(c =>
+    `<div class="model-cat-tab ${c.id === currentCategory ? 'active' : ''}" onclick="selectCategory('${c.id}')">${c.name}</div>`
+  ).join('');
+}
+function renderModelGrid() {
+  const filtered = currentCategory === 'all' ? MODELS : MODELS.filter(m => m.category === currentCategory);
+  $('modelGrid').innerHTML = filtered.map(m => {
+    const needKey = m.needKey && m.backend === 'gemini' && !geminiApiKey;
+    const tags = [];
+    tags.push(`<span class="model-card-tag ${m.needKey ? 'key' : 'free'}">${m.needKey ? '需Key' : '免费'}</span>`);
+    tags.push(`<span class="model-card-tag">${m.latency}</span>`);
+    if (modelSearchStates[m.id]) tags.push(`<span class="model-card-tag search">联网</span>`);
+    return `<div class="model-card ${m.id === currentModelId ? 'active' : ''}" onclick="selectModel('${m.id}')" title="${m.desc}">
+      <div class="model-card-check">✓</div>
+      <div class="model-card-top">
+        <span class="model-card-name">${m.name}</span>
+        <span class="model-card-grade grade-${m.grade}">${m.grade}</span>
+      </div>
+      <div class="model-card-desc">${m.desc}</div>
+      <div class="model-card-meta">${tags.join('')}</div>
+    </div>`;
+  }).join('');
+}
+function selectCategory(cat) { currentCategory = cat; renderModelCategories(); renderModelGrid(); }
+function selectModel(id) {
+  const m = MODELS.find(x => x.id === id);
+  if (!m) return;
+  if (m.needKey && m.backend === 'gemini' && !geminiApiKey) {
+    showToast('该模型需要 API Key，请在设置中配置', 'warning');
+    closeModelPanel(); openSettings(); return;
+  }
+  currentModelId = id;
+  localStorage.setItem('nebula_model_id', id);
+  renderModelGrid();
+  updatePartnerBar();
+  updateSearchToggleUI();
+  if (!currentChatId || !conversations[currentChatId] || !conversations[currentChatId].messages.length) renderWelcome();
+  showToast('已切换：' + m.name, 'success');
+  setTimeout(() => closeModelPanel(), 300);
+}
+function updatePartnerBar() {
+  const m = getCurrentModel();
+  $('partnerModelName').textContent = m.name;
+  $('topbarPartner').innerHTML = `[Nebula与<span class="partner-name">${m.name}</span>的合作]`;
+}
+
+// ============ 联网搜索（增强版） ============
+async function webSearch(query) {
+  const results = [];
+  // 1. Wikipedia API
+  try {
+    const url = `https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=3`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.query && data.query.search) {
+      for (const item of data.query.search) {
+        const title = item.title;
+        const snippet = item.snippet.replace(/<[^>]+>/g, '');
+        results.push({
+          title, snippet: snippet.slice(0, 200),
+          url: `https://zh.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+          domain: 'zh.wikipedia.org',
+          timestamp: new Date().toLocaleString('zh-CN'),
+          relevance: Math.min(0.95, 0.7 + (item.wordcount || 0) / 10000),
+        });
+      }
+    }
+  } catch (e) {}
+  // 2. English Wikipedia
+  try {
+    const url2 = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=2`;
+    const res2 = await fetch(url2);
+    const data2 = await res2.json();
+    if (data2.query && data2.query.search) {
+      for (const item of data2.query.search) {
+        const title = item.title;
+        const snippet = item.snippet.replace(/<[^>]+>/g, '');
+        results.push({
+          title, snippet: snippet.slice(0, 200),
+          url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+          domain: 'en.wikipedia.org',
+          timestamp: new Date().toLocaleString('zh-CN'),
+          relevance: Math.min(0.90, 0.6 + (item.wordcount || 0) / 10000),
+        });
+      }
+    }
+  } catch (e) {}
+  return results;
+}
+
+function toggleWebSearch() {
+  const enabled = !isSearchEnabled();
+  modelSearchStates[currentModelId] = enabled;
+  localStorage.setItem('nebula_model_search', JSON.stringify(modelSearchStates));
+  updateSearchToggleUI();
+  showToast(enabled ? `已为 ${getCurrentModel().name} 开启联网搜索` : `已为 ${getCurrentModel().name} 关闭联网搜索`, 'success');
+}
+function toggleModelSearch() {
+  toggleWebSearch();
+}
+function updateSearchToggleUI() {
+  const toggle = $('searchToggle');
+  const navSearch = $('navSearch');
+  const enabled = isSearchEnabled();
+  toggle.classList.toggle('on', enabled);
+  navSearch.classList.toggle('active', enabled);
+  $('searchToggleDesc').textContent = enabled
+    ? `当前模型「${getCurrentModel().name}」已启用联网搜索 · 结果含域名/标题/时间/相关度/片段`
+    : '搜索结果将包含：域名、标题、检索时间、相关度评分、引用片段';
+}
+
+// ============ 多端点冗余 ============
+const ENDPOINT_BASE = 'https://text.pollinations.ai/openai';
+const REFERRER = 'nebula-beteq';
+
+async function epStreamPost(messages, onChunk) {
+  abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), 60000);
+  const sw = Date.now();
+  try {
+    const res = await fetch(ENDPOINT_BASE, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: getCurrentModel().model, messages, stream: true, temperature: settings.temperature, referrer: REFERRER }),
+      signal: abortController.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '', fullText = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t || !t.startsWith('data:')) continue;
+        const data = t.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try { const json = JSON.parse(data); const delta = json.choices?.[0]?.delta?.content; if (delta) { fullText += delta; onChunk(fullText); } } catch (e) {}
+      }
+    }
+    if (!fullText.trim()) throw new Error('空回复');
+    recordEndpoint('stream', true, Date.now() - sw);
+    return fullText;
+  } catch (err) { recordEndpoint('stream', false, Date.now() - sw); throw err; }
+  finally { clearTimeout(timeoutId); }
+}
+async function epPost(messages, onChunk) {
+  abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), 60000);
+  const sw = Date.now();
+  try {
+    const res = await fetch(ENDPOINT_BASE, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: getCurrentModel().model, messages, temperature: settings.temperature, referrer: REFERRER }),
+      signal: abortController.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const content = data.choices?.[0]?.message?.content || '';
+    if (!content.trim()) throw new Error('空回复');
+    if (onChunk) { const chunks = content.match(/.{1,8}/gs) || [content]; let acc = ''; for (const c of chunks) { acc += c; onChunk(acc); await sleep(12); } }
+    recordEndpoint('post', true, Date.now() - sw);
+    return content;
+  } catch (err) { recordEndpoint('post', false, Date.now() - sw); throw err; }
+  finally { clearTimeout(timeoutId); }
+}
+async function epGet(messages, onChunk) {
+  const lastUser = [...messages].reverse().find(m => m.role === 'user');
+  if (!lastUser) throw new Error('无用户消息');
+  const prompt = encodeURIComponent(lastUser.content.slice(0, 500));
+  const url = `https://text.pollinations.ai/${prompt}?model=openai-fast&referrer=${REFERRER}`;
+  abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), 30000);
+  const sw = Date.now();
+  try {
+    const res = await fetch(url, { method: 'GET', signal: abortController.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const content = await res.text();
+    if (!content.trim()) throw new Error('空回复');
+    if (onChunk) { const chunks = content.match(/.{1,8}/gs) || [content]; let acc = ''; for (const c of chunks) { acc += c; onChunk(acc); await sleep(12); } }
+    recordEndpoint('get', true, Date.now() - sw);
+    return content;
+  } catch (err) { recordEndpoint('get', false, Date.now() - sw); throw err; }
+  finally { clearTimeout(timeoutId); }
+}
+async function epGemini(messages, onChunk) {
+  const apiKey = geminiApiKey;
+  if (!apiKey) throw new Error('无 Gemini Key');
+  const systemPrompt = getSystemPrompt();
+  const contents = [];
+  for (const m of messages) { if (m.role === 'system') continue; contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }); }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?key=${apiKey}&alt=sse`;
+  abortController = new AbortController();
+  const timeoutId = setTimeout(() => abortController.abort(), 90000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents, systemInstruction: { parts: [{ text: systemPrompt }] }, generationConfig: { temperature: settings.temperature } }),
+      signal: abortController.signal,
+    });
+    if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(`Gemini ${res.status}：${t.slice(0, 100)}`); }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '', fullText = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t || !t.startsWith('data:')) continue;
+        const data = t.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try { const json = JSON.parse(data); const parts = json.candidates?.[0]?.content?.parts; if (parts) for (const p of parts) if (p.text) { fullText += p.text; onChunk(fullText); } } catch (e) {}
+      }
+    }
+    return fullText;
+  } finally { clearTimeout(timeoutId); }
+}
+
+async function streamChat(messages, onChunk) {
+  const m = getCurrentModel();
+  if (m.backend === 'gemini') {
+    try { return await epGemini(messages, onChunk); }
+    catch (err) { if (err.name === 'AbortError') throw err; console.warn('Gemini 失败，回退 Pollinations', err); showToast('Gemini 失败，自动回退免费通道', 'warning'); }
+  }
+  const errors = [];
+  try { return await epStreamPost(messages, onChunk); }
+  catch (err) { if (err.name === 'AbortError') throw err; errors.push('流式:' + err.message); updateEndpointUI(); }
+  try { return await epPost(messages, onChunk); }
+  catch (err) { if (err.name === 'AbortError') throw err; errors.push('非流式:' + err.message); updateEndpointUI(); }
+  try { return await epGet(messages, onChunk); }
+  catch (err) { if (err.name === 'AbortError') throw err; errors.push('GET:' + err.message); updateEndpointUI(); }
+  throw new Error('所有端点均失败：' + errors.join(' | '));
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function healthCheck() {
+  showToast('正在检测端点健康状态...', 'success');
+  const testMsg = [{ role: 'user', content: 'hi' }];
+  await Promise.allSettled([
+    epStreamPost(testMsg, () => {}),
+    epPost(testMsg, () => {}),
+    epGet(testMsg, () => {}),
+  ]);
+  updateEndpointUI();
+  const okCount = Object.values(endpointHealth).filter(e => e.status === 'ok').length;
+  showToast(`检测完成：${okCount}/3 端点正常`, okCount > 0 ? 'success' : 'error');
+}
+
+// ============ 发送消息 ============
+async function sendMessage() {
+  const text = $('userInput').value.trim();
+  if (!text || isGenerating) return;
+  const m = getCurrentModel();
+  if (m.needKey && m.backend === 'gemini' && !geminiApiKey) {
+    showToast('当前模型需要 API Key，请在设置中配置', 'warning');
+    openSettings(); return;
+  }
+  if (!conversations[currentChatId]) createConversation();
+  const conv = conversations[currentChatId];
+  conv.messages.push({ role: 'user', content: text });
+  if (conv.messages.filter(x => x.role === 'user').length === 1) { conv.title = text.slice(0, 24) + (text.length > 24 ? '…' : ''); }
+  conv.updatedAt = Date.now();
+  saveConversations();
+  appendMessageElement('user', text, false);
+  $('userInput').value = '';
+  autoResize();
+  const { contentEl } = appendMessageElement('assistant', '', true);
+  isGenerating = true;
+  updateSendButton();
+  renderConvList();
+  const startTime = Date.now();
+  try {
+    let contextPrefix = '';
+    let searchResults = [];
+    if (isSearchEnabled()) {
+      try {
+        searchResults = await webSearch(text);
+        if (searchResults.length) {
+          contextPrefix = '以下是联网搜索到的参考资料，请结合这些信息回答用户问题，并在回答末尾用 Markdown 链接标注来源：\n\n';
+          searchResults.forEach((r, i) => { contextPrefix += `【来源${i+1}】${r.title}\n${r.snippet}\n链接：${r.url}\n相关度：${(r.relevance*100).toFixed(0)}%\n\n`; });
+          contextPrefix += '用户问题：' + text + '\n\n请基于上述资料回答：';
+        }
+      } catch (e) {}
+    }
+    const contextMsgs = buildContextMessages(conv, contextPrefix);
+    contentEl.innerHTML = '';
+    const fullResponse = await streamChat(contextMsgs, (current) => {
+      contentEl.innerHTML = renderMarkdown(current) + '<span class="typing-cursor"></span>';
+      scrollToBottom();
+    });
+    contentEl.innerHTML = renderMarkdown(fullResponse);
+    if (searchResults.length) {
+      contentEl.innerHTML += renderSearchResultsBox(searchResults);
+    }
+    conv.messages.push({ role: 'assistant', content: fullResponse, searchResults: searchResults.length ? searchResults : undefined });
+    conv.updatedAt = Date.now();
+    saveConversations();
+    const msgEl = contentEl.closest('.message');
+    if (msgEl) { const actions = msgEl.querySelector('.msg-actions'); if (actions) { actions.style.display = 'flex'; actions.innerHTML = `<button class="msg-action-btn" onclick="copyMessage(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制</button>`; } }
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.log(`✅ 生成完成 ${elapsed}s 模型:${m.name}`);
+    updateEndpointUI();
+  } catch (err) {
+    console.error('生成失败', err);
+    if (err.name === 'AbortError') { contentEl.innerHTML += '<p style="color:var(--text-muted);font-size:13px;margin-top:6px;">（已停止生成）</p>'; }
+    else { contentEl.innerHTML = `<p style="color:var(--danger)">⚠️ 生成失败：${escapeHtml(err.message || String(err))}</p><p style="color:var(--text-muted);font-size:12.5px;margin-top:6px;">所有端点均不可用，请检查网络后重试，或切换其他模型。</p>`; }
+    showToast('生成出错', 'error');
+  } finally { isGenerating = false; updateSendButton(); }
+}
+
+function buildContextMessages(conv, extraPrefix) {
+  const msgs = [];
+  const sysPrompt = getSystemPrompt();
+  if (sysPrompt) msgs.push({ role: 'system', content: sysPrompt });
+  const history = conv.messages.filter(m => m.role !== 'system');
+  const recent = history.slice(-settings.contextRounds * 2);
+  recent.forEach((m, idx) => {
+    if (idx === recent.length - 1 && m.role === 'user' && extraPrefix) msgs.push({ role: 'user', content: extraPrefix });
+    else msgs.push({ role: m.role, content: m.content });
+  });
+  return msgs;
+}
+function stopGeneration() { if (!isGenerating) return; try { if (abortController) abortController.abort(); showToast('已停止生成'); } catch (e) {} }
+function updateSendButton() {
+  const btn = $('sendBtn');
+  if (isGenerating) { btn.classList.add('stop'); btn.title = '停止生成'; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>'; }
+  else { btn.classList.remove('stop'); btn.title = '发送'; btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>'; }
+}
+
+// ============ 输入框 ============
+function autoResize() { const t = $('userInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
+function handleInputKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+
+// ============ 语音 ============
+function initVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  recognition = new SR();
+  recognition.lang = 'zh-CN'; recognition.continuous = false; recognition.interimResults = true;
+  recognition.onresult = (e) => { let final = '', interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) final += e.results[i][0].transcript; else interim += e.results[i][0].transcript; } voiceFinalText = final; $('userInput').value = (final || interim); autoResize(); };
+  recognition.onend = () => { $('voiceBtn').classList.remove('active'); if (voiceFinalText) { $('userInput').value = voiceFinalText; voiceFinalText = ''; autoResize(); $('userInput').focus(); } };
+  recognition.onerror = (e) => { $('voiceBtn').classList.remove('active'); showToast('语音识别失败：' + e.error, 'error'); };
+}
+function toggleVoice() {
+  if (!recognition) { showToast('当前浏览器不支持语音输入', 'warning'); return; }
+  if ($('voiceBtn').classList.contains('active')) recognition.stop();
+  else { voiceFinalText = ''; try { recognition.start(); $('voiceBtn').classList.add('active'); showToast('开始说话...', 'success'); } catch (e) { showToast('启动失败', 'error'); } }
+}
+
+// ============ 面板控制 ============
+function openModelPanel() { renderModelCategories(); renderModelGrid(); $('overlayModel').classList.add('show'); $('modelPanel').classList.add('show'); }
+function closeModelPanel() { $('overlayModel').classList.remove('show'); $('modelPanel').classList.remove('show'); }
+function openSettings() { $('geminiKeyInput').value = geminiApiKey; $('tempSlider').value = settings.temperature; $('tempValue').textContent = settings.temperature; $('ctxSlider').value = settings.contextRounds; $('ctxValue').textContent = settings.contextRounds; $('overlaySettings').classList.add('show'); $('settingsPanel').classList.add('show'); updateEndpointUI(); updateSearchToggleUI(); }
+function closeSettings() { $('overlaySettings').classList.remove('show'); $('settingsPanel').classList.remove('show'); }
+function saveSettings() {
+  geminiApiKey = $('geminiKeyInput').value.trim();
+  localStorage.setItem('nebula_gemini_key', geminiApiKey);
+  settings.temperature = parseFloat($('tempSlider').value);
+  settings.contextRounds = parseInt($('ctxSlider').value);
+  localStorage.setItem('nebula_temp', settings.temperature);
+  localStorage.setItem('nebula_ctx', settings.contextRounds);
+  renderModelGrid();
+  showToast('设置已保存', 'success');
+}
+function navChat() { closeModelPanel(); closeSettings(); closeSidebarMobile(); }
+function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+function closeSidebarMobile() { if (window.innerWidth <= 768) $('sidebar').classList.remove('open'); }
+function showToast(msg, type) {
+  const c = $('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ============ 初始化 ============
+function init() {
+  loadConversations();
+  initVoice();
+  updatePartnerBar();
+  updateSearchToggleUI();
+  updateEndpointUI();
+  $('tempSlider').addEventListener('input', e => $('tempValue').textContent = e.target.value);
+  $('ctxSlider').addEventListener('input', e => $('ctxValue').textContent = e.target.value);
+  $('geminiKeyInput').addEventListener('change', saveSettings);
+  $('tempSlider').addEventListener('change', saveSettings);
+  $('ctxSlider').addEventListener('change', saveSettings);
+  $('userInput').addEventListener('input', autoResize);
+  $('userInput').addEventListener('keydown', handleInputKey);
+  const ids = Object.keys(conversations);
+  if (ids.length) { currentChatId = ids[ids.length - 1]; renderConvList(); renderChat(); }
+  else { renderConvList(); renderWelcome(); }
+  setTimeout(() => healthCheck(), 2000);
+  setTimeout(() => $('userInput').focus(), 100);
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
